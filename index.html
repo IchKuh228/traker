@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Трекер похудения</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;900&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g1:#1B4332;--g2:#2D6A4F;--g3:#40916C;--g4:#52B788;--g5:#74C69D;
+  --g6:#B7E4C7;--g7:#D8F3DC;--g8:#F0FAF4;
+  --white:#fff;--gray:#6B7280;--lgray:#E5E7EB;--text:#111827;
+  --yellow:#F59E0B;--red:#EF4444;
+  --sh:0 4px 20px rgba(27,67,50,.10);--r:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Manrope',sans-serif;background:var(--g8);color:var(--text);}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:16px;}
+.overlay.hidden{display:none;}
+.modal{background:var(--white);border-radius:20px;padding:24px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;}
+.modal-title{font-family:'Unbounded',sans-serif;font-size:14px;font-weight:700;color:var(--g1);margin-bottom:6px;}
+.modal-sub{font-size:12px;color:var(--gray);line-height:1.6;margin-bottom:18px;}
+.modal-step{background:var(--g8);border-radius:10px;padding:11px 13px;margin-bottom:9px;font-size:12px;line-height:1.6;}
+.modal-step a{color:var(--g3);font-weight:600;}
+.modal-step b{color:var(--g1);}
+.inp{width:100%;border:2px solid var(--lgray);border-radius:10px;padding:11px 13px;font-family:'Manrope',sans-serif;font-size:13px;outline:none;transition:border-color .2s;margin-bottom:9px;}
+.inp:focus{border-color:var(--g3);}
+.inp::placeholder{color:var(--gray);}
+.btn{border:none;border-radius:10px;padding:12px 18px;font-family:'Manrope',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;}
+.btn-g{background:var(--g2);color:var(--white);}
+.btn-gr{background:var(--lgray);color:var(--gray);}
+.btn-full{width:100%;}
+.modal-or{text-align:center;font-size:12px;color:var(--gray);margin:9px 0;}
+.sync-code{background:var(--g7);border-radius:10px;padding:14px;font-family:'Unbounded',sans-serif;font-size:13px;color:var(--g1);text-align:center;letter-spacing:2px;margin:12px 0;cursor:pointer;border:2px dashed var(--g4);}
+.srow{display:flex;align-items:center;gap:8px;font-size:12px;padding:4px 0;}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--lgray);}
+.sdot.ok{background:#22C55E;}.sdot.err{background:var(--red);}.sdot.spin{background:var(--yellow);animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+#success-step{display:none;}
+
+/* HEADER */
+.hdr{background:var(--g1);padding:12px 16px;position:sticky;top:0;z-index:100;box-shadow:0 2px 16px rgba(0,0,0,.18);}
+.hdr-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.logo{font-family:'Unbounded',sans-serif;font-size:13px;font-weight:700;color:var(--white);}
+.logo span{color:var(--g5);}
+.sync-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:var(--white);border-radius:8px;padding:6px 11px;font-family:'Manrope',sans-serif;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;white-space:nowrap;}
+.si{width:7px;height:7px;border-radius:50%;background:var(--lgray);flex-shrink:0;}
+.si.ok{background:#22C55E;}.si.err{background:var(--red);}.si.spin{background:var(--yellow);animation:pulse 1s infinite;}
+.hdr-stats{display:flex;align-items:center;gap:12px;}
+.stat{text-align:center;}
+.stat-v{font-family:'Unbounded',sans-serif;font-size:15px;font-weight:700;color:var(--g5);line-height:1;cursor:pointer;}
+.stat-l{font-size:8px;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:.8px;margin-top:2px;}
+.hdr-prog{flex:1;min-width:0;}
+.prog-labels{display:flex;justify-content:space-between;font-size:9px;color:rgba(255,255,255,.45);margin-bottom:4px;}
+.prog-bar{height:5px;background:rgba(255,255,255,.15);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;background:var(--g4);border-radius:3px;transition:width .6s;}
+
+/* WEEK NAV */
+.wnav{background:var(--white);border-bottom:1px solid var(--lgray);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.wnav-title{font-family:'Unbounded',sans-serif;font-size:11px;font-weight:700;color:var(--g2);text-align:center;}
+.wnav-sub{font-size:9px;color:var(--gray);text-align:center;}
+.wbtn{background:var(--g7);border:none;border-radius:8px;padding:8px 10px;font-size:11px;font-weight:700;color:var(--g2);cursor:pointer;font-family:'Manrope',sans-serif;white-space:nowrap;}
+
+/* MAIN */
+.main{padding:14px 14px;display:flex;flex-direction:column;gap:14px;}
+
+/* TOP ROW */
+.top-row{display:grid;grid-template-columns:1fr 1.7fr;gap:12px;}
+.quote-card{background:var(--g1);border-radius:var(--r);padding:18px 14px;display:flex;flex-direction:column;justify-content:space-between;}
+.qt{font-family:'Unbounded',sans-serif;font-size:11px;font-weight:600;color:var(--white);line-height:1.65;}
+.qa{font-size:10px;color:var(--g5);margin-top:7px;}
+.qd{margin-top:12px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.qlbl{background:var(--g3);color:var(--white);font-size:9px;font-weight:700;padding:4px 8px;border-radius:5px;}
+.qval{color:var(--g5);font-size:10px;font-weight:600;}
+.prog-card{background:var(--white);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh);}
+.prog-card-title{font-family:'Unbounded',sans-serif;font-size:9px;font-weight:700;color:var(--g2);margin-bottom:11px;}
+.bars{display:flex;align-items:flex-end;gap:5px;height:72px;}
+.bitem{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:0;}
+.btrack{width:100%;background:var(--g7);border-radius:5px;height:56px;display:flex;align-items:flex-end;overflow:hidden;}
+.bfill{width:100%;background:var(--g4);border-radius:5px;min-height:3px;transition:height .6s cubic-bezier(.4,0,.2,1);}
+.bfill.today{background:var(--g2);}
+.blbl{font-size:8px;font-weight:700;color:var(--gray);text-transform:uppercase;}
+
+/* SECTION LABEL */
+.slbl{font-family:'Unbounded',sans-serif;font-size:8px;font-weight:700;color:var(--g2);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.slbl::after{content:'';flex:1;height:1px;background:var(--g6);}
+
+/* DAY SCROLL */
+.day-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;margin:0 -14px;padding-left:14px;}
+.day-scroll::-webkit-scrollbar{display:none;}
+.days{display:flex;gap:9px;width:max-content;padding-right:14px;}
+
+/* DAY CARD */
+.dc{background:var(--white);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);width:138px;flex-shrink:0;}
+.dc.today{outline:2.5px solid var(--g3);}
+@keyframes fup{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.dc{animation:fup .35s ease both;}
+.dc:nth-child(1){animation-delay:.03s;}.dc:nth-child(2){animation-delay:.07s;}
+.dc:nth-child(3){animation-delay:.11s;}.dc:nth-child(4){animation-delay:.15s;}
+.dc:nth-child(5){animation-delay:.19s;}.dc:nth-child(6){animation-delay:.23s;}
+.dc:nth-child(7){animation-delay:.27s;}
+.dc-hdr{background:var(--g2);padding:8px 7px 5px;text-align:center;}
+.dc-hdr.wknd{background:var(--g1);}
+.dc-name{font-family:'Unbounded',sans-serif;font-size:8px;font-weight:700;color:var(--white);text-transform:uppercase;letter-spacing:.5px;}
+.dc-date{font-size:8px;color:rgba(255,255,255,.6);margin-top:2px;}
+
+/* DONUT */
+.donut-wrap{position:relative;display:flex;align-items:center;justify-content:center;padding:10px 8px 5px;}
+.donut-center{position:absolute;text-align:center;}
+.dpct{font-family:'Unbounded',sans-serif;font-size:13px;font-weight:700;color:var(--g2);line-height:1;}
+.dsub{font-size:7px;color:var(--gray);margin-top:1px;}
+
+/* HABITS */
+.hab-sec{padding:0 5px 7px;}
+.hab-hdr{font-size:8px;font-weight:700;color:var(--white);background:var(--g3);padding:4px 7px;border-radius:5px;margin-bottom:4px;text-align:center;}
+.hr{display:flex;align-items:center;gap:5px;padding:4px 2px;border-radius:6px;cursor:pointer;margin-bottom:1px;transition:background .12s;}
+.hr:active,.hr.ck{background:var(--g7);}
+.hbox{width:14px;height:14px;border:2px solid var(--g4);border-radius:3px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .12s;}
+.hr.ck .hbox{background:var(--g3);border-color:var(--g3);}
+.hcheck{color:#fff;font-size:8px;display:none;}
+.hr.ck .hcheck{display:block;}
+.hname{font-size:8px;font-weight:500;color:var(--text);line-height:1.3;}
+.hr.ck .hname{color:var(--g3);font-weight:600;}
+
+/* MILESTONES */
+.ms-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;margin:0 -14px;padding-left:14px;}
+.ms-scroll::-webkit-scrollbar{display:none;}
+.ms-row{display:flex;gap:9px;width:max-content;padding-right:14px;}
+.mc{background:var(--white);border-radius:var(--r);padding:13px 11px;text-align:center;box-shadow:var(--sh);border-top:3px solid var(--g6);width:120px;flex-shrink:0;}
+.mc.reached{border-top-color:var(--g3);}.mc.current{border-top-color:var(--yellow);background:#FFFBEB;}
+.mc-lbl{font-size:8px;color:var(--gray);font-weight:700;text-transform:uppercase;letter-spacing:.4px;}
+.mc-w{font-family:'Unbounded',sans-serif;font-size:17px;font-weight:700;color:var(--g2);margin:4px 0 2px;}
+.mc-d{font-size:9px;color:var(--gray);}
+.mc-b{font-size:16px;margin-top:4px;}
+
+/* TABLET+ */
+@media(min-width:700px){
+  .hdr{padding:14px 24px;}
+  .hdr-top{margin-bottom:0;}
+  .hdr-stats{flex-direction:row;}
+  .stat-v{font-size:18px;}
+  .logo{font-size:15px;}
+  .main{padding:18px 24px;gap:18px;}
+  .top-row{grid-template-columns:220px 1fr;}
+  .day-scroll{margin:0;padding:0;}
+  .days{width:auto;display:grid;grid-template-columns:repeat(7,1fr);}
+  .dc{width:auto;}
+  .ms-scroll{margin:0;padding:0;}
+  .ms-row{width:auto;display:grid;grid-template-columns:repeat(5,1fr);}
+  .mc{width:auto;}
+  .bars{height:82px;}
+  .btrack{height:64px;}
+  .dpct{font-size:15px;}
+  .hname{font-size:9px;}
+}
+@media(min-width:1000px){
+  .main{padding:22px 32px;gap:20px;}
+  .hdr{padding:14px 32px;}
+  .top-row{grid-template-columns:250px 1fr;}
+  .qt{font-size:12px;}
+  .hname{font-size:9.5px;}
+  .dc-name{font-size:9px;}
+}
+</style>
+</head>
+<body>
+
+<!-- MODAL -->
+<div class="overlay hidden" id="overlay">
+  <div class="modal">
+    <div class="modal-title">☁️ Синхронизация</div>
+    <div class="modal-sub">JSONBin.io — бесплатное облако. Данные видишь только ты.</div>
+    <div id="setup-step">
+      <div class="modal-step">
+        <b>Шаг 1.</b> Зайди на <a href="https://jsonbin.io" target="_blank">jsonbin.io</a> → Sign Up<br>
+        Имя → <b>API Keys</b> → скопируй <b>X-MASTER-KEY</b>
+      </div>
+      <input class="inp" id="inp-key" type="password" placeholder="Вставь X-MASTER-KEY...">
+      <div class="modal-or">— или введи Sync Code если уже есть —</div>
+      <input class="inp" id="inp-bin" placeholder="Sync Code (необязательно)">
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-g btn-full" onclick="doSync()">Подключить →</button>
+        <button class="btn btn-gr" onclick="closeM()" style="white-space:nowrap">Пропустить</button>
+      </div>
+      <div class="srow" id="s-status" style="display:none;margin-top:9px;">
+        <div class="sdot spin" id="s-dot"></div><span id="s-msg"></span>
+      </div>
+    </div>
+    <div id="success-step">
+      <div style="text-align:center;padding:8px 0 16px;">
+        <div style="font-size:36px;margin-bottom:10px;">✅</div>
+        <div style="font-family:'Unbounded',sans-serif;font-size:13px;color:var(--g1);margin-bottom:5px;">Синхронизация активна!</div>
+        <div style="font-size:12px;color:var(--gray);">Твой Sync Code — введи его на другом устройстве</div>
+      </div>
+      <div class="sync-code" id="shown-bin" onclick="copyCode(this)">—</div>
+      <div style="font-size:10px;color:var(--gray);text-align:center;margin-bottom:14px;">Нажми чтобы скопировать</div>
+      <button class="btn btn-g btn-full" onclick="closeM()">Готово →</button>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-top">
+    <div class="logo">◈ Трекер <span>похудения</span></div>
+    <button class="sync-btn" onclick="openM()">
+      <div class="si" id="si"></div><span id="sbtn-txt">Синхронизация</span>
+    </button>
+  </div>
+  <div class="hdr-stats">
+    <div class="stat"><div class="stat-v">106</div><div class="stat-l">Старт кг</div></div>
+    <div class="stat"><div class="stat-v" id="h-cur" title="Нажми чтобы изменить">106</div><div class="stat-l">Сейчас кг</div></div>
+    <div class="stat"><div class="stat-v">88</div><div class="stat-l">Цель кг</div></div>
+    <div class="hdr-prog">
+      <div class="prog-labels"><span>Прогресс к цели</span><span id="h-pct">0%</span></div>
+      <div class="prog-bar"><div class="prog-fill" id="h-fill" style="width:0%"></div></div>
+      <div class="prog-labels"><span>26 апр 2026</span><span>31 авг 2026</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- WEEK NAV -->
+<div class="wnav">
+  <button class="wbtn" onclick="chWeek(-1)">← Пред</button>
+  <div><div class="wnav-title" id="wt"></div><div class="wnav-sub" id="wr"></div></div>
+  <button class="wbtn" onclick="chWeek(1)">След →</button>
+</div>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="top-row">
+    <div class="quote-card">
+      <div>
+        <div class="qt">«Вдохновение приходит только во время работы»</div>
+        <div class="qa">— Пикассо</div>
+      </div>
+      <div class="qd"><div class="qlbl">Начало</div><div class="qval">26.04.2026</div></div>
+    </div>
+    <div class="prog-card">
+      <div class="prog-card-title">📊 Общий прогресс недели</div>
+      <div class="bars" id="bars"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="slbl">Дни недели</div>
+    <div class="day-scroll"><div class="days" id="days"></div></div>
+  </div>
+
+  <div>
+    <div class="slbl">Контрольные точки</div>
+    <div class="ms-scroll"><div class="ms-row" id="ms"></div></div>
+  </div>
+</main>
+
+<script>
+const HABITS=['🔥 Питание 1700 ккал','🥩 Белок 170 г','💧 Вода 3 л','👟 8 000 шагов','💪 Тренировка','😴 Спать до 00:00','🚫 Без газировки'];
+const DS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const DL=['понедельник','вторник','среда','четверг','пятница','суббота','воскресенье'];
+const START=new Date(2026,3,27); // 27 апреля 2026
+const MS=[
+  {l:'Старт',w:106,d:'26 апр',e:'🏁'},
+  {l:'Цель 1',w:102,d:'31 мая',e:'🟡'},
+  {l:'Цель 2',w:98,d:'30 июня',e:'🟢'},
+  {l:'Цель 3',w:93,d:'31 июля',e:'🔵'},
+  {l:'Финал 🏆',w:88,d:'31 авг',e:'🏆'},
+];
+
+let wk=0;
+let D=JSON.parse(localStorage.getItem('td')||'{}');
+let CW=parseFloat(localStorage.getItem('tw')||'106');
+let AK=localStorage.getItem('tak')||'';
+let BID=localStorage.getItem('tbid')||'';
+let stimer=null;
+
+function save(){localStorage.setItem('td',JSON.stringify(D));localStorage.setItem('tw',CW);}
+function key(w,d,h){return 'w'+w+'_d'+d+'_h'+h;}
+function wstart(n){var x=new Date(START);x.setDate(x.getDate()+n*7);return x;}
+function fmt(d){return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'});}
+function fmts(d){return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'});}
+function isToday(w,d){var x=new Date(START);x.setDate(x.getDate()+w*7+d);return x.toDateString()===new Date().toDateString();}
+
+// SYNC
+function setSI(st,txt){var el=document.getElementById('si'),b=document.getElementById('sbtn-txt');el.className='si '+st;b.textContent=txt;}
+async function createBin(){
+  var r=await fetch('https://api.jsonbin.io/v3/b',{method:'POST',headers:{'Content-Type':'application/json','X-Master-Key':AK,'X-Bin-Name':'tracker','X-Bin-Private':'true'},body:JSON.stringify({D,CW})});
+  if(!r.ok)throw new Error('err');
+  return (await r.json()).metadata.id;
+}
+async function readBin(){
+  var r=await fetch('https://api.jsonbin.io/v3/b/'+BID+'/latest',{headers:{'X-Master-Key':AK}});
+  if(!r.ok)throw new Error('err');
+  return (await r.json()).record;
+}
+async function writeBin(){
+  var r=await fetch('https://api.jsonbin.io/v3/b/'+BID,{method:'PUT',headers:{'Content-Type':'application/json','X-Master-Key':AK},body:JSON.stringify({D,CW})});
+  if(!r.ok)throw new Error('err');
+}
+function schedWrite(){save();if(!AK||!BID)return;clearTimeout(stimer);stimer=setTimeout(async()=>{setSI('spin','Сохранение...');try{await writeBin();setSI('ok','Синхронизировано ✓');}catch{setSI('err','Ошибка');}},1500);}
+function openM(){document.getElementById('overlay').classList.remove('hidden');}
+function closeM(){document.getElementById('overlay').classList.add('hidden');}
+async function doSync(){
+  var k=document.getElementById('inp-key').value.trim();
+  var b=document.getElementById('inp-bin').value.trim();
+  if(!k){alert('Введи API Key!');return;}
+  AK=k;localStorage.setItem('tak',AK);
+  var st=document.getElementById('s-status'),dot=document.getElementById('s-dot'),msg=document.getElementById('s-msg');
+  st.style.display='flex';
+  if(b){
+    BID=b;dot.className='sdot spin';msg.textContent='Подключаемся...';
+    try{var rec=await readBin();D=rec.D||{};CW=rec.CW||106;localStorage.setItem('tbid',BID);save();renderAll();dot.className='sdot ok';msg.textContent='Готово!';document.getElementById('shown-bin').textContent=BID;setTimeout(showOK,700);}
+    catch{dot.className='sdot err';msg.textContent='Неверный код или ключ';}
+  } else {
+    dot.className='sdot spin';msg.textContent='Создаём хранилище...';
+    try{BID=await createBin();localStorage.setItem('tbid',BID);document.getElementById('shown-bin').textContent=BID;dot.className='sdot ok';msg.textContent='Готово!';setTimeout(showOK,600);setSI('ok','Синхронизировано ✓');}
+    catch{dot.className='sdot err';msg.textContent='Ошибка — проверь ключ';}
+  }
+}
+function showOK(){document.getElementById('setup-step').style.display='none';document.getElementById('success-step').style.display='block';}
+function copyCode(el){navigator.clipboard&&navigator.clipboard.writeText(el.textContent).then(()=>{var t=el.textContent;el.textContent='Скопировано ✓';setTimeout(()=>el.textContent=t,1500);});}
+
+// DONUT
+function donut(pct,id){
+  var r=36,cx=44,cy=44,c=2*Math.PI*r,done=pct/100*c,left=c-done;
+  return '<svg width="88" height="88" viewBox="0 0 88 88" style="display:block">'
+    +'<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="#D8F3DC" stroke-width="11"/>'
+    +'<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="#52B788" stroke-width="11"'
+    +' stroke-dasharray="'+done+' '+left+'" stroke-dashoffset="'+(c*.25)+'"'
+    +' stroke-linecap="round" style="transition:stroke-dasharray .6s"/>'
+    +'</svg>';
+}
+
+// RENDERS
+function renderDays(){
+  var ws=wstart(wk),el=document.getElementById('days');
+  el.innerHTML='';
+  for(var d=0;d<7;d++){
+    var dd=new Date(ws);dd.setDate(dd.getDate()+d);
+    var done=0;
+    for(var h=0;h<HABITS.length;h++)if(D[key(wk,d,h)])done++;
+    var pct=Math.round(done/HABITS.length*100);
+    var card=document.createElement('div');
+    card.className='dc'+(isToday(wk,d)?' today':'');
+    var hrows='';
+    for(var h=0;h<HABITS.length;h++){
+      var ck=D[key(wk,d,h)];
+      hrows+='<div class="hr'+(ck?' ck':'')+'" data-d="'+d+'" data-h="'+h+'">'
+        +'<div class="hbox"><span class="hcheck">✓</span></div>'
+        +'<span class="hname">'+HABITS[h]+'</span></div>';
+    }
+    card.innerHTML='<div class="dc-hdr'+(d>=5?' wknd':'')+'"><div class="dc-name">'+DL[d]+'</div><div class="dc-date">'+fmts(dd)+'.'+dd.getFullYear()+'</div></div>'
+      +'<div class="donut-wrap">'+donut(pct,'c'+wk+'_'+d)+'<div class="donut-center"><div class="dpct">'+pct+'%</div><div class="dsub">'+done+'/'+HABITS.length+'</div></div></div>'
+      +'<div class="hab-sec"><div class="hab-hdr">Задачи</div>'+hrows+'</div>';
+    card.querySelectorAll('.hr').forEach(function(row){
+      row.addEventListener('click',function(){
+        var di=parseInt(row.dataset.d),hi=parseInt(row.dataset.h),k=key(wk,di,hi);
+        D[k]=!D[k];schedWrite();renderAll();
+      });
+    });
+    el.appendChild(card);
+  }
+}
+
+function renderBars(){
+  var el=document.getElementById('bars');el.innerHTML='';
+  for(var d=0;d<7;d++){
+    var done=0;for(var h=0;h<HABITS.length;h++)if(D[key(wk,d,h)])done++;
+    var pct=Math.round(done/HABITS.length*100);
+    var today=isToday(wk,d);
+    var item=document.createElement('div');item.className='bitem';
+    item.innerHTML='<div class="btrack"><div class="bfill'+(today?' today':'')+'" style="height:'+Math.max(pct,4)+'%"></div></div><div class="blbl">'+DS[d]+'</div>';
+    el.appendChild(item);
+  }
+}
+
+function renderMS(){
+  var el=document.getElementById('ms');el.innerHTML='';
+  MS.forEach(function(m,i){
+    var reached=CW<=m.w&&i>0;
+    var cur=!reached&&i>0&&CW>MS[i-1].w;
+    var card=document.createElement('div');
+    card.className='mc'+(reached?' reached':'')+(cur?' current':'');
+    card.innerHTML='<div class="mc-lbl">'+m.l+'</div><div class="mc-w">'+m.w+' кг</div><div class="mc-d">'+m.d+'</div><div class="mc-b">'+(reached?'✅':cur?'🎯':m.e)+'</div>';
+    el.appendChild(card);
+  });
+}
+
+function renderHdr(){
+  var pct=Math.max(0,Math.min(100,Math.round((106-CW)/(106-88)*100)));
+  document.getElementById('h-cur').textContent=CW;
+  document.getElementById('h-pct').textContent=pct+'%';
+  document.getElementById('h-fill').style.width=pct+'%';
+}
+
+function renderWeek(){
+  var ws=wstart(wk),we=new Date(ws);we.setDate(we.getDate()+6);
+  document.getElementById('wt').textContent='Неделя '+(wk+1);
+  document.getElementById('wr').textContent=fmt(ws)+' — '+fmt(we);
+}
+
+function renderAll(){renderWeek();renderDays();renderBars();renderMS();renderHdr();}
+
+function chWeek(n){wk=Math.max(0,Math.min(17,wk+n));renderAll();}
+
+document.getElementById('h-cur').addEventListener('click',function(){
+  var v=prompt('Введи текущий вес (кг):',CW);
+  if(v&&!isNaN(parseFloat(v))){CW=parseFloat(v);schedWrite();renderAll();}
+});
+
+// INIT
+var today=new Date();
+var diff=Math.floor((today-START)/(7*24*60*60*1e3));
+wk=Math.max(0,Math.min(17,diff<0?0:diff));
+if(AK&&BID){setSI('spin','Загрузка...');readBin().then(function(rec){D=rec.D||{};CW=rec.CW||106;save();renderAll();setSI('ok','Синхронизировано ✓');}).catch(function(){setSI('err','Ошибка загрузки');renderAll();});}
+else{setSI('','Не подключено');renderAll();}
+</script>
+</body>
+</html>
